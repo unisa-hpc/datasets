@@ -30,6 +30,7 @@ def get_available_graphs() -> Dict[str, Dict]:
         with open(path, 'r') as file:
           info = yaml.safe_load(file)
           info['folder'] = os.path.abspath(f)
+          info.setdefault('type', 'graph')
           name = info['name']
           graphs[name] = info
         
@@ -47,6 +48,19 @@ def _selected_graphs(args: argparse.Namespace, graphs: Dict[str, Dict]) -> List[
   if isinstance(args.graph, str):
     return [args.graph]
   return args.graph
+
+
+def _is_hypergraph(info: Dict) -> bool:
+  return info.get('type') == 'hypergraph'
+
+
+def _reject_hypergraph(name: str, info: Dict, error_cls):
+  if _is_hypergraph(info):
+    raise error_cls(
+        f'"{name}" is a hypergraph: it is downloaded directly in the SYgraph hypergraph formats '
+        f'(see "download --hypergraph-formats") and cannot be converted to a CSR graph',
+        graph=name,
+    )
 
 
 def _print_error(operation: str, graph: str, message: str):
@@ -104,6 +118,17 @@ def download_command(args: argparse.Namespace, graphs: Dict[str, Dict]):
     if args.destination:
       folder = os.path.join(args.destination, name)
 
+    if _is_hypergraph(info):
+      utl.download_hypergraph(
+          name,
+          info['url'],
+          folder,
+          args.hypergraph_formats,
+          confirm=lambda path: utl.confirm_overwrite(path, args.yes, args.no),
+          keep_source=args.keep_source,
+      )
+      return
+
     utl.download_and_extract(
         name,
         info['url'],
@@ -134,6 +159,7 @@ def convert_command(args: argparse.Namespace, graphs: Dict[str, Dict]):
   to_convert = _selected_graphs(args, graphs)
 
   def _convert(name: str, info: Dict):
+    _reject_hypergraph(name, info, utl.ConvertError)
     folder = info['folder']
     if args.destination:
       folder = os.path.join(args.destination, name)
@@ -164,6 +190,7 @@ def transform_command(args: argparse.Namespace, graphs: Dict[str, Dict]):
   to_transform = _selected_graphs(args, graphs)
 
   def _transform(name: str, info: Dict):
+    _reject_hypergraph(name, info, utl.TransformError)
     folder = info['folder']
     if args.destination:
       folder = os.path.join(args.destination, name)
@@ -220,6 +247,8 @@ def main() -> int:
   download_parser.add_argument('-a', '--all', action='store_true', help='Download all graphs')
   download_parser.add_argument('graph', nargs='*', help='graph(s) to download', metavar='GRAPH')
   download_parser.add_argument('-d', '--destination', help='Destination folder')
+  download_parser.add_argument('-F', '--hypergraph-formats', nargs='+', choices=utl.HYPERGRAPH_FORMATS, default=list(utl.DEFAULT_HYPERGRAPH_FORMATS), metavar='FORMAT', help=f'Hypergraphs only: SYgraph formats to write (available: {" ".join(utl.HYPERGRAPH_FORMATS)}; default: {" ".join(utl.DEFAULT_HYPERGRAPH_FORMATS)})')
+  download_parser.add_argument('--keep-source', action='store_true', help='Hypergraphs only: keep the downloaded SNAP community file (<name>.cmty.txt.gz)')
   download_behavior_group = download_parser.add_mutually_exclusive_group()
   download_behavior_group.add_argument('-y', '--yes', action='store_true', help='Always overwrite existing downloaded files')
   download_behavior_group.add_argument('-N', '--no', action='store_true', help='Never overwrite existing downloaded files')
@@ -263,7 +292,7 @@ def main() -> int:
   transform_parser.add_argument('graph', nargs='*', help='graph(s) to transform', metavar='GRAPH')
 
   # add move command
-  move_parser = subparsers.add_parser('move', help='Move downloaded graph files', description='Move .mtx/.bin files for one or more graphs')
+  move_parser = subparsers.add_parser('move', help='Move downloaded graph files', description='Move .mtx/.bin/.hgr/.pins files for one or more graphs')
   move_parser.set_defaults(func=move_command)
   move_parser.add_argument('-a', '--all', action='store_true', help='Move all graphs')
   move_parser.add_argument('-s', '--source', default='.', help='Source root folder (default: current working directory)')

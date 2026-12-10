@@ -38,7 +38,7 @@ def _select_member_by_name(member_names, target_filename):
   return None
 
 
-def _confirm_download(target_path: str, always_yes: bool, always_no: bool) -> bool:
+def confirm_overwrite(target_path: str, always_yes: bool, always_no: bool) -> bool:
   if not os.path.exists(target_path):
     return True
   if always_yes:
@@ -93,7 +93,7 @@ def download_and_extract(name, url, download_dir='.', extract_to='.', always_yes
     target_filename = f'{name}.mtx'
     target_path = os.path.join(extract_to, target_filename)
 
-    if not _confirm_download(target_path, always_yes, always_no):
+    if not confirm_overwrite(target_path, always_yes, always_no):
       print(f'Skipped download for {name}')
       return
 

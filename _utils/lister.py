@@ -3,9 +3,10 @@
 
 mapping = {
   'name': (lambda x: x['name'], False),
-  'date': (lambda x: x['metadata']['date'], True),
-  'nodes': (lambda x: x['structure']['nodes'], True),
-  'edges': (lambda x: x['structure']['edges'], True),
+  'date': (lambda x: (x.get('metadata') or {}).get('date') or 0, True),
+  'nodes': (lambda x: (x.get('structure') or {}).get('nodes') or 0, True),
+  # Hypergraphs are ordered by their number of hyperedges.
+  'edges': (lambda x: (x.get('structure') or {}).get('edges', (x.get('structure') or {}).get('hyperedges')) or 0, True),
 }
 
 FILTERS_OPERATORS = {'=': (lambda a, b: a == b) , '!=': (lambda a, b: a != b), '<': (lambda a, b: a < b), '>': (lambda a, b: a > b), '<=': (lambda a, b: a <= b), '>=': (lambda a, b: a >= b)}
@@ -21,14 +22,17 @@ def find_type(value):
   return value
 
 def find_field(graph, field):
-  if field in graph['structure']:
-    return graph['structure'][field]
-  if field in graph['structure']['optional']:
-    return graph['structure']['optional'][field]
+  structure = graph.get('structure') or {}
+  if field in structure:
+    return structure[field]
+  optional = structure.get('optional') or {}
+  if field in optional:
+    return optional[field]
   if field in graph:
     return graph[field]
-  if field in graph['metadata']:
-    return graph['metadata'][field]
+  metadata = graph.get('metadata') or {}
+  if field in metadata:
+    return metadata[field]
 
   return None
 
@@ -57,7 +61,8 @@ def print_graphs(graphs):
   print(f"Avaliable graphs ({len(graphs)}):")
   print()
   for i, info in enumerate(graphs, start=1):
-    print(f"{i}) {info['name']}")
+    kind = ' [hypergraph]' if info.get('type') == 'hypergraph' else ''
+    print(f"{i}) {info['name']}{kind}")
   print()
   
 

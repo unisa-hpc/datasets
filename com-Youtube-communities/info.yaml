@@ -1,0 +1,24 @@
+---
+name: com-Youtube-communities
+type: hypergraph
+source-format: snap-communities
+url: https://snap.stanford.edu/data/bigdata/communities/com-youtube.all.cmty.txt.gz
+metadata:
+  author: J. Yang, J. Leskovec
+  date: 2012
+  tags:
+    - hypergraph
+    - ground-truth communities
+  description: >-
+    Hypergraph of the ground-truth communities of the SNAP Youtube network (user-defined groups): every community is
+    a hyperedge and every member of a community is a pin. Only the vertices that belong to at least one community
+    are kept, renumbered by increasing SNAP id; the exact vertex and pin counts are printed by the download command.
+structure:
+  # Nodes of the SNAP network: an upper bound on the vertices of the hypergraph.
+  nodes: 1_134_890
+  hyperedges: 8_385
+  weighted: False
+  optional:
+    snap-page: https://snap.stanford.edu/data/com-Youtube.html
+citations:
+  - "J. Yang, J. Leskovec. Defining and Evaluating Network Communities based on Ground-truth. ICDM, 2012."

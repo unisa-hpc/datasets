@@ -5,6 +5,7 @@ This repository is used to convert Matrix Market (`.mtx`) graphs into CSR-based 
 It also contains a collection of graph datasets gathered from different public sources, including:
 - [Network Repository](https://networkrepository.com/index.php)
 - [SuiteSparse Matrix Collection](https://sparse.tamu.edu)
+- [SNAP](https://snap.stanford.edu/data/) (hypergraphs, see [Hypergraphs](#hypergraphs))
 
 ## Repository Structure
 
@@ -13,6 +14,7 @@ It also contains a collection of graph datasets gathered from different public s
 - `_converter/`: built converter/transformer executable outputs
 - `library/`: CSR/MatrixMarket parsing and binary I/O headers
 - `<dataset-name>/`: dataset folders with `info.yaml`, `.mtx`, and `.bin`
+- `<hypergraph-name>/`: hypergraph folders with `info.yaml` (`type: hypergraph`) and `.hgr`, `.pins` or `.mtx`
 
 ## Transformation
 
@@ -84,3 +86,42 @@ python manager.py convert -a -y
 ```
 
 The converter reads Matrix Market files and writes CSR binary files compatible with the current library format.
+
+## Hypergraphs
+
+Hypergraph datasets come from the ground-truth communities published by [SNAP](https://snap.stanford.edu/data/#communities)
+(`com-Amazon`, `com-DBLP`, `com-Youtube`, `com-LiveJournal`, `com-Orkut`, `com-Friendster`): every community is a
+hyperedge. Their folders end in `-communities` and their `info.yaml` sets `type: hypergraph`.
+
+List them:
+
+```bash
+python manager.py list -f type=hypergraph
+```
+
+`download` fetches the SNAP community file and writes it in the formats read by SYgraph's
+`sygraph::io::incidence::fromFile` (it picks the reader from the extension):
+
+| Format | File | Content |
+|--------|------|---------|
+| `hgr`  | `<name>.hgr`  | hMETIS: header `m n` (hyperedges, vertices), then one line per hyperedge with 1-based vertex ids |
+| `pins` | `<name>.pins` | COO pin list: header `n m p` (vertices, hyperedges, pins), then `p` lines `v e`, 0-based |
+| `mtx`  | `<name>.mtx`  | rectangular MatrixMarket `coordinate pattern general`: rows are vertices, columns are hyperedges |
+
+```bash
+python manager.py download -y com-Orkut-communities                       # .hgr (default)
+python manager.py download -y -F hgr pins mtx com-Orkut-communities       # all three formats
+python manager.py download -y -F mtx --keep-source com-Amazon-communities # also keep <name>.cmty.txt.gz
+```
+
+All formats describe the same hypergraph:
+- only the vertices that belong to at least one community are kept, renumbered `0..n-1` in increasing order of their
+  SNAP id (so `nodes` in `info.yaml`, the size of the SNAP network, is an upper bound);
+- hyperedges keep the order of the SNAP file; empty lines are skipped and a vertex repeated in a hyperedge is kept once;
+- the hypergraph is unweighted.
+
+The exact vertex, hyperedge and pin counts are printed at the end of the download. If `<name>.cmty.txt.gz` is already in
+the dataset folder it is reused instead of downloaded again. The conversion keeps one id map in memory: for
+`com-Friendster-communities` plan for a few GB of RAM.
+
+`convert` and `transform` work on CSR graphs only and refuse hypergraphs; `move` and `clean` handle both.

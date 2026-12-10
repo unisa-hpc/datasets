@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from _utils.downloader import download_and_extract
+from _utils.downloader import confirm_overwrite
+from _utils.hypergraph import DEFAULT_HYPERGRAPH_FORMATS
+from _utils.hypergraph import HYPERGRAPH_FORMATS
+from _utils.hypergraph import download_hypergraph
 from _utils.cleaner import clean_graph
 from _utils.printer import print_graph
 from _utils.lister import list_items

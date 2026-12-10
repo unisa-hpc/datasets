@@ -27,6 +27,8 @@ class GraphInfo:
     structure = graph['structure']
     
     self.name = graph['name']
+    self.hypergraph = graph.get('type') == 'hypergraph'
+    self.source_format = graph.get('source-format')
     # process metadata
     self.tags = metadata['tags'] if metadata['tags'] is not None else []
     self.author = metadata['author']
@@ -36,14 +38,16 @@ class GraphInfo:
     
     # process structure
     self.nodes = structure['nodes']
-    self.edges = structure['edges']
-    self.labeled = structure['labeled']
-    self.directed = structure['directed']
-    self.weighted = structure['weighted']
+    self.edges = structure.get('edges')
+    self.hyperedges = structure.get('hyperedges')
+    self.labeled = structure.get('labeled', False)
+    self.directed = structure.get('directed', False)
+    self.weighted = structure.get('weighted', False)
     self.optional = {}
-    for key in structure['optional']:
-      if structure['optional'][key] is not None:
-        self.optional[beautify_optional_arg(key)] = structure['optional'][key]
+    optional = structure.get('optional') or {}
+    for key in optional:
+      if optional[key] is not None:
+        self.optional[beautify_optional_arg(key)] = optional[key]
     
 
 class Printer:
@@ -64,13 +68,22 @@ class Printer:
       
   def get_string(self, graph: GraphInfo):
     tags = f"\n|{('|'.join(graph.tags))}|" if len(graph.tags) > 0 else ""
-    val = f"""---
+    header = f"""---
 {graph.name}{tags}
 {graph.author} {graph.date}
     
 {graph.description}
 ---
+"""
+    if graph.hypergraph:
+      val = header + f"""Type: hypergraph (source: {graph.source_format or 'unknown'})
 Nodes: {self._beautify_number(graph.nodes)} 
+Hyperedges: {self._beautify_number(graph.hyperedges)}
+
+Weighted: {'True' if graph.weighted else 'False'} 
+"""
+    else:
+      val = header + f"""Nodes: {self._beautify_number(graph.nodes)} 
 Edges: {self._beautify_number(graph.edges)}
 
 Directed: {'True' if graph.directed else 'False'} 
