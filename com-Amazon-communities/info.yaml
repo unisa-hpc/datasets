@@ -1,0 +1,24 @@
+---
+name: com-Amazon-communities
+type: hypergraph
+source-format: snap-communities
+url: https://snap.stanford.edu/data/bigdata/communities/com-amazon.all.dedup.cmty.txt.gz
+metadata:
+  author: J. Yang, J. Leskovec
+  date: 2012
+  tags:
+    - hypergraph
+    - ground-truth communities
+  description: >-
+    Hypergraph of the ground-truth communities of the SNAP Amazon network (product categories): every community is a
+    hyperedge and every member of a community is a pin. Only the vertices that belong to at least one community are
+    kept, renumbered by increasing SNAP id; the exact vertex and pin counts are printed by the download command.
+structure:
+  # Nodes of the SNAP network: an upper bound on the vertices of the hypergraph.
+  nodes: 334_863
+  hyperedges: 75_149
+  weighted: False
+  optional:
+    snap-page: https://snap.stanford.edu/data/com-Amazon.html
+citations:
+  - "J. Yang, J. Leskovec. Defining and Evaluating Network Communities based on Ground-truth. ICDM, 2012."

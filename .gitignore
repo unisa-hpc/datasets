@@ -9,3 +9,7 @@ _converter/build/
 _converter/converter
 _converter/transformer
 *.out
+*.hgr
+*.pins
+*.gz
+*.part

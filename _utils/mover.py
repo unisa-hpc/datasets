@@ -24,11 +24,13 @@ def move_graph_files(name: str, source_root='.', destination_root='.'):
   candidates = [
       os.path.join(source_dir, f'{name}.mtx'),
       os.path.join(source_dir, f'{name}.bin'),
+      os.path.join(source_dir, f'{name}.hgr'),
+      os.path.join(source_dir, f'{name}.pins'),
   ]
   existing_candidates = [path for path in candidates if os.path.isfile(path)]
 
   if not existing_candidates:
-    print(f'Warning: no .mtx or .bin file found for "{name}" in {source_dir}')
+    print(f'Warning: no .mtx, .bin, .hgr or .pins file found for "{name}" in {source_dir}')
     return
 
   try:
